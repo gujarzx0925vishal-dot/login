@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Crime Record Management System</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#f2f2f2;
+padding:20px;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,.2);
+}
+
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+}
+
+h2{
+color:#1565c0;
+}
+
+.logout{
+background:red;
+color:white;
+border:none;
+padding:10px 20px;
+cursor:pointer;
+border-radius:5px;
+}
+
+.logout:hover{
+background:#b71c1c;
+}
+
+input{
+width:100%;
+padding:10px;
+margin:8px 0;
+border:1px solid #ccc;
+border-radius:5px;
+}
+
+button{
+padding:10px 20px;
+background:#1565c0;
+color:white;
+border:none;
+cursor:pointer;
+border-radius:5px;
+margin-top:10px;
+}
+
+button:hover{
+background:#0d47a1;
+}
+
+.search{
+margin-top:20px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+}
+
+table th,
+table td{
+border:1px solid #ddd;
+padding:10px;
+text-align:center;
+}
+
+table th{
+background:#1565c0;
+color:white;
+}
+
+tr:nth-child(even){
+background:#f9f9f9;
+}
+</style>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+</head>
+<body>
+
+<div class="container">
+
+<div class="header">
+<h2>AI Crime Record Management System</h2>
+<button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<input type="text" id="criminalName" placeholder="Criminal Name">
+
+<input type="text" id="crimeType" placeholder="Crime Type">
+
+<input type="text" id="crimeLocation" placeholder="Crime Location">
+
+<input type="date" id="crimeDate">
+
+<button onclick="saveRecord()">Save Record</button>
+
+<div class="search">
+
+<input
+type="text"
+id="search"
+placeholder="Search Criminal Name"
+onkeyup="searchRecord()">
+
+</div>
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>Criminal Name</th>
+
+<th>Crime Type</th>
+
+<th>Location</th>
+
+<th>Date</th>
+
+</tr>
+
+</thead>
+
+<tbody id="tableBody">
+
+</tbody>
+
+</table>
+
+</div>
+
+<script>
+
+const firebaseConfig = {
+
+apiKey: "AIzaSyCX4ZoMW62twEf5nEJejuzzkvyE8pVf2uc",
+
+authDomain: "ai-crime-record.firebaseapp.com",
+
+databaseURL: "https://ai-crime-record-default-rtdb.asia-southeast1.firebasedatabase.app",
+
+projectId: "ai-crime-record",
+
+storageBucket: "ai-crime-record.firebasestorage.app",
+
+messagingSenderId: "898324675573",
+
+appId: "1:898324675573:web:6922eab3e100fc8005febc",
+
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+
+const database = firebase.database();
+
+
+// Check Login
+
+auth.onAuthStateChanged(function(user){
+
+if(user){
+
+loadRecords();
+
+}else{
+
+window.location.href="login.html";
+
+}
+
+});
+
+
+
+// Save Record
+
+function saveRecord(){
+
+const name=document.getElementById("criminalName").value;
+
+const type=document.getElementById("crimeType").value;
+
+const location=document.getElementById("crimeLocation").value;
+
+const date=document.getElementById("crimeDate").value;
+
+
+if(name==""||type==""||location==""||date==""){
+
+alert("Fill all fields");
+
+return;
+
+}
+
+
+database.ref("crimeRecords").push({
+
+criminalName:name,
+
+crimeType:type,
+
+crimeLocation:location,
+
+crimeDate:date
+
+});
+
+alert("Record Saved Successfully");
+
+
+document.getElementById("criminalName").value="";
+
+document.getElementById("crimeType").value="";
+
+document.getElementById("crimeLocation").value="";
+
+document.getElementById("crimeDate").value="";
+
+}
+
+
+
+// Show Records
+
+function loadRecords(){
+
+database.ref("crimeRecords").on("value",function(snapshot){
+
+const table=document.getElementById("tableBody");
+
+table.innerHTML="";
+
+
+snapshot.forEach(function(child){
+
+const data=child.val();
+
+table.innerHTML+=`
+
+<tr>
+
+<td>${data.criminalName}</td>
+
+<td>${data.crimeType}</td>
+
+<td>${data.crimeLocation}</td>
+
+<td>${data.crimeDate}</td>
+
+</tr>
+
+`;
+
+});
+
+});
+
+}
+
+
+
+// Search
+
+function searchRecord(){
+
+let filter=document.getElementById("search").value.toUpperCase();
+
+let tr=document.getElementById("tableBody").getElementsByTagName("tr");
+
+
+for(let i=0;i<tr.length;i++){
+
+let td=tr[i].getElementsByTagName("td")[0];
+
+if(td){
+
+let txt=td.textContent||td.innerText;
+
+tr[i].style.display=txt.toUpperCase().indexOf(filter)>-1?"":"none";
+
+}
+
+}
+
+}
+
+
+
+// Logout
+
+function logout(){
+
+auth.signOut().then(function(){
+
+alert("Logged Out");
+
+window.location.href="login.html";
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
